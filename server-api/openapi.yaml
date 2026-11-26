@@ -1012,7 +1012,7 @@ components:
       required:
         [reference, track_id, date, event_id, camera_id, frames_in_track,
          frames_shown, span_seconds, first_utc, last_utc, detector_class,
-         best_long_axis_px, hero, hero_url, has_contact, decided]
+         best_long_axis_px, hero, hero_url, has_contact, decided, call]
       properties:
         reference:
           type: string
@@ -1085,6 +1085,51 @@ components:
           description: >-
             Whether a verdict is waiting to be collected. False also covers
             "already collected": the detector removes a verdict once merged.
+        call:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/FilmstripCall'
+          description: >-
+            The model's track call, or null when there is none. Null means show
+            nothing: no button, no hint. See `FilmstripCall`.
+
+    FilmstripCall:
+      type: object
+      description: >-
+        The model's call for one track (the detector's `call.json`, D-051): at
+        least two frames at 0.90 confidence or better and one species holding
+        at least two thirds of those votes. Offer it as a **separate one-press
+        "Correct: <species>" action** — a confirmation of the model's answer,
+        stamped on the verdict (`decided_via`) so it is kept out of every
+        accuracy measurement. It is **never a default**: do not pre-select a
+        picker, fill a prefill, or give it any control's initial value, and show
+        nothing at all when `call` is null. Display `species` through the
+        vocabulary's names, falling back to the raw value.
+      required: [species, group, classifier, votes, share]
+      properties:
+        species:
+          type: string
+          description: The called species, a member of `group` in the vocabulary.
+          example: "corvus_monedula"
+        group:
+          type: string
+          example: "corvid"
+        classifier:
+          type: string
+          description: >-
+            The model id that made the call. Echo it in `confirmed_call` when
+            confirming; a changed model makes the confirmation stale.
+          example: "species-v5"
+        votes:
+          type: integer
+          description: Frames that voted for `species` at 0.90 or better.
+          example: 4
+        share:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: '`species`'' share of all the 0.90-or-better votes, 0 to 1.'
+          example: 0.8
 
     FilmstripVerdict:
       type: object
@@ -1093,7 +1138,7 @@ components:
       required:
         [schema, track_id, verdict_id, decided_utc, decided_by, client,
          decided_from, scope, group, species, action, attributes, note, frames,
-         split_after]
+         split_after, decided_via, confirmed_call]
       properties:
         schema:
           type: integer
@@ -1153,6 +1198,27 @@ components:
           description: >-
             A `record_id`: the track is visibly two animals and should be cut
             after that record.
+        decided_via:
+          type: string
+          enum: [confirm_call]
+          nullable: true
+          description: >-
+            `confirm_call` when the decision was made with the one-press confirm
+            of the track's `call`; null otherwise (always present, null on
+            earlier verdicts). Stamped verdicts stay in training and are kept out
+            of every accuracy measurement.
+        confirmed_call:
+          type: object
+          nullable: true
+          required: [species, classifier]
+          description: >-
+            The call that was confirmed, as the server held it when it accepted
+            the verdict; set exactly when `decided_via` is.
+          properties:
+            species:
+              type: string
+            classifier:
+              type: string
 
     Restaurant:
       type: object

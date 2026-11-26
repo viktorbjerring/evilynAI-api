@@ -28,6 +28,21 @@ post:
     **dropped, not rejected**, and free-text attributes are truncated rather than
     refused — a client built against last week's vocabulary must still be able to
     record a label.
+
+    **One-press confirm (`decided_via`).** When the filmstrip has a `call`, a
+    client may record that call as the decision with one press. It sends the
+    call's `group` and `species`, `decided_from` = the filmstrip's `hero`,
+    `scope` `track`, no `action` and no `split_after`, and the stamp
+    `decided_via: confirm_call` with `confirmed_call` = the call's `{species,
+    classifier}`. The server checks all of that against the call it holds *now*
+    and refuses the lot at once with 400 if anything differs, so a stamp can
+    never be recorded against a call that has since changed or been withdrawn
+    (the model moves nightly). **A client never retries a refused stamp:** it
+    reloads the filmstrip and shows its new state. The written verdict carries
+    the server's own `confirmed_call`, and stamped verdicts are kept out of every
+    accuracy measurement downstream. A verdict without a stamp is unchanged and
+    is stored with `decided_via` and `confirmed_call` null. The call is never a
+    default of any control.
   tags: [filmstrips]
   security:
     - bearerAuth: []
@@ -110,6 +125,30 @@ post:
                 A `record_id`. Says the track is visibly two animals and should
                 be cut after that record; the detector re-tracks and re-queues
                 both halves, and ignores any species in the same verdict.
+            decided_via:
+              type: string
+              enum: [confirm_call]
+              nullable: true
+              description: >
+                `confirm_call` when this is the one-press confirm of the
+                filmstrip's `call`; null or absent otherwise. Any other value is
+                refused. Requires `confirmed_call`.
+            confirmed_call:
+              type: object
+              nullable: true
+              required: [species, classifier]
+              description: >
+                The call being confirmed: the `species` and `classifier` of the
+                filmstrip's `call`, echoed back. Required with `decided_via`;
+                refused without it. The server compares it to its current call
+                and writes its own.
+              properties:
+                species:
+                  type: string
+                  example: "corvus_monedula"
+                classifier:
+                  type: string
+                  example: "species-v5"
             verdict_id:
               type: string
               nullable: true
@@ -144,7 +183,9 @@ post:
       description: >
         The verdict was refused. Every problem is reported at once — a
         round-trip per mistake is a poor way to discover that the species and
-        the frame list were both wrong.
+        the frame list were both wrong. A refused one-press confirm is also a
+        400: an error starting "call changed" or "no call to confirm" means the
+        model's call moved since the client loaded the filmstrip — reload it.
       content:
         application/json:
           schema:
@@ -158,6 +199,12 @@ post:
                 example:
                   - "'decided_from' is required: it names the frame the call was made from"
                   - "'species' must be a member of group 'corvid' (corvus_cornix, corvus_monedula); got 'cat'"
+                  - "no call to confirm: this track has no model call"
+                  - "call changed: confirmed species 'corvus_monedula' is not the track's current call 'pica_pica'; reload the track"
+                  - "call changed: confirmed classifier 'species-v4' is not the current 'species-v5'; reload the track"
+                  - "a confirmed verdict must be decided from the hero frame '02.jpg'; got '01.jpg'"
+                  - "'decided_via' must be 'confirm_call' or null; got 'auto'"
+                  - "'confirmed_call' needs 'decided_via' = 'confirm_call'"
     '401':
       $ref: '../../openapi.yaml#/components/responses/Unauthorized'
     '404':

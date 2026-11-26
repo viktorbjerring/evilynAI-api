@@ -19,6 +19,12 @@ get:
     `detector_class` is a COCO stand-in's guess on a class-agnostic head. **It is
     not truth and must not be pre-selected in the UI** — treating it as a default
     would launder its errors into the training set. Show it as context if useful.
+
+    `call` is the model's track call, or null. It may be offered as a separate
+    one-press "Correct: <species>" action (see `classify`) and is **still never a
+    default**: it pre-selects nothing, and when it is null nothing is shown. It
+    can change between two reads — the model runs nightly — so a confirmation is
+    checked against the call current at the time.
   tags: [filmstrips]
   security:
     - bearerAuth: []

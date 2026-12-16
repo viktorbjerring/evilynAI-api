@@ -26,3 +26,20 @@ get:
               stt:
                 type: boolean
                 description: Whether STT (Whisper) is configured
+              evilyn:
+                type: object
+                description: |
+                  Whether Evilyn is reachable — the same state as the SSE
+                  `presence` event. Always online with the local core; with the
+                  remote engine, online while the Orin's link is up.
+                required: [online, backend, since]
+                properties:
+                  online:
+                    type: boolean
+                  backend:
+                    type: string
+                    enum: [local, engine]
+                  since:
+                    type: string
+                    format: date-time
+                    nullable: true

@@ -1,0 +1,82 @@
+# The engine link is mounted at the server root, outside the /api base: the
+# engine is a machine peer of the server, not a client of the app API.
+servers:
+  - url: http://localhost:5000
+    description: Server root (no /api prefix)
+post:
+  summary: Open the engine link session
+  description: |
+    Called by evilynAI-engine on the Orin when it connects, and again after any
+    failure. Opens a session, replacing any earlier one: a poll still held for
+    the old session returns 409 `stale_session`.
+
+    The contract is protocol version 1 of the shared `evilyn_protocol`
+    package (evilynAI-engine, `protocol/PROTOCOL.md`); the server answers from
+    that package's `LinkHost`, so the package wins where this page and it
+    disagree.
+
+    **Machine key, not the login token.** `X-Engine-Key` must equal
+    `ENGINE_LINK_KEY`. Unset on the server: 503 `unconfigured`, never open.
+    With `AI_BACKEND=local` there is no link: 503 `local_backend`.
+
+    Each side then settles its outbox through the other's `received.seq` when
+    `received.epoch` is its own current epoch, and resets its deduplication
+    when the other's epoch is new to it.
+  tags: [engine]
+  security:
+    - engineKey: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [protocol_version, engine_id, epoch, received]
+          properties:
+            protocol_version:
+              type: integer
+              example: 1
+            engine_id:
+              type: string
+              description: Free text naming the engine (its hostname), for logs and status.
+              example: orin
+            epoch:
+              type: string
+              description: The engine outbox's epoch.
+            received:
+              $ref: '../../openapi.yaml#/components/schemas/EngineLinkCursor'
+  responses:
+    '200':
+      description: Session opened.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [session_id, epoch, received, max_wait, protocol_version]
+            properties:
+              session_id:
+                type: string
+              epoch:
+                type: string
+                description: The server outbox's epoch.
+              received:
+                $ref: '../../openapi.yaml#/components/schemas/EngineLinkCursor'
+              max_wait:
+                type: number
+                description: The longest the server holds an exchange, in seconds.
+                example: 25
+              protocol_version:
+                type: integer
+                example: 1
+    '400':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'
+    '401':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'
+    '409':
+      description: '`protocol_mismatch` (carries the server''s `protocol_version`).'
+      content:
+        application/json:
+          schema:
+            $ref: '../../openapi.yaml#/components/schemas/EngineLinkError'
+    '503':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'

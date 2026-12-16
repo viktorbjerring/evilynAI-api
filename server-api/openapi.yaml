@@ -36,7 +36,60 @@ components:
       in: header
       name: X-Corvus-Key
 
+    # Machine key for the engine link (evilynAI-engine on the Orin), and
+    # nothing else. Unset (ENGINE_LINK_KEY) means the link answers 503.
+    engineKey:
+      type: apiKey
+      in: header
+      name: X-Engine-Key
+
   schemas:
+    EngineLinkCursor:
+      type: object
+      required: [epoch, seq]
+      description: How far one side has processed the other's messages, and in which epoch.
+      properties:
+        epoch:
+          type: string
+          nullable: true
+        seq:
+          type: integer
+    EngineLinkEnvelope:
+      type: object
+      required: [seq, type, body]
+      properties:
+        seq:
+          type: integer
+          description: Per sender, from 1 within an epoch.
+        id:
+          type: string
+          description: Unique for all time; what `reply_to` and `answers` point at.
+        reply_to:
+          type: string
+          nullable: true
+        type:
+          type: string
+          example: input.message
+        sent_utc:
+          type: string
+          format: date-time
+        expires_utc:
+          type: string
+          format: date-time
+          nullable: true
+        body:
+          type: object
+    EngineLinkError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [bad_request, unauthorized, protocol_mismatch, stale_session, unconfigured, shutting_down, local_backend]
+        protocol_version:
+          type: integer
+        detail:
+          type: string
     Error:
       type: object
       required: [error]
@@ -1536,6 +1589,12 @@ components:
             $ref: '#/components/schemas/TrackQuestionRow'
 
   responses:
+    EngineLinkError:
+      description: A link error; `error` names it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/EngineLinkError'
     Unauthorized:
       description: Missing or invalid JWT token
       content:

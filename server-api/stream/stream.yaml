@@ -23,6 +23,17 @@ get:
     data: {"client_id": "…", "timestamp": "…"}
     ```
 
+    **Presence.** The second frame is always a `presence` event saying whether
+    Evilyn is reachable (`online`, `backend` `local`|`engine`, `since`), and
+    it is sent again whenever that changes. With the remote engine, show her
+    offline while `online` is false: messages are still accepted and answered
+    once the engine reconnects.
+
+    ```
+    event: presence
+    data: {"online": true, "backend": "engine", "since": "…", "timestamp": "…"}
+    ```
+
     That id is what `POST /stream/unsubscribe` takes.
 
     **Deduplication.** A client id maps to at most one live connection. Opening

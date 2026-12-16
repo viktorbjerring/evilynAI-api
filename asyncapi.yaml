@@ -51,6 +51,8 @@ channels:
     messages:
       connected:
         $ref: "#/components/messages/connected"
+      presence:
+        $ref: "#/components/messages/presence"
       chat:
         $ref: "#/components/messages/chat"
       audio:
@@ -78,6 +80,7 @@ operations:
     summary: Receive real-time events from EvilynAI
     messages:
       - $ref: "#/channels/stream/messages/connected"
+      - $ref: "#/channels/stream/messages/presence"
       - $ref: "#/channels/stream/messages/chat"
       - $ref: "#/channels/stream/messages/audio"
       - $ref: "#/channels/stream/messages/queue_update"
@@ -118,6 +121,39 @@ components:
         examples:
           - client_id: "3f1c9a02-6f4e-4a7f-9a1e-2b7c5d0e8a11"
             timestamp: "2026-03-11T12:00:00+00:00"
+
+    presence:
+      name: presence
+      title: Whether Evilyn is reachable
+      summary: >
+        Sent straight after `connected` on every stream, and again whenever it
+        changes. With the local core (`backend: local`) she is always online.
+        With the remote engine (`backend: engine`) she is online exactly while
+        the Orin's link is up; while it is down, show her as offline — messages
+        sent meanwhile are accepted, shown, and answered once the engine
+        reconnects. The server never falls back to another core.
+      contentType: application/json
+      payload:
+        type: object
+        required: [online, backend, since, timestamp]
+        properties:
+          online:
+            type: boolean
+          backend:
+            type: string
+            enum: [local, engine]
+          since:
+            oneOf:
+              - $ref: "#/components/schemas/Timestamp"
+              - type: "null"
+            description: When `online` last changed; null if it has not changed since the server started.
+          timestamp:
+            $ref: "#/components/schemas/Timestamp"
+        examples:
+          - online: false
+            backend: engine
+            since: "2026-12-15T16:09:45.472029+00:00"
+            timestamp: "2026-12-15T16:10:00+00:00"
 
     chat:
       name: chat

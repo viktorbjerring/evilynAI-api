@@ -1,0 +1,72 @@
+get:
+  summary: Evilyn's presence and the engine link's counters
+  description: |
+    For a person (JWT), not the engine. `presence` is the same state as the
+    SSE `presence` event. `link` is null with `AI_BACKEND=local`; with the
+    remote engine it reports the session, when the engine was last seen and
+    both queues' positions — `outbox.pending` is how many inputs are waiting
+    for the Orin.
+  tags: [engine]
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Presence and link status.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [presence, link]
+            properties:
+              presence:
+                type: object
+                required: [online, backend, since]
+                properties:
+                  online:
+                    type: boolean
+                  backend:
+                    type: string
+                    enum: [local, engine]
+                  since:
+                    type: string
+                    format: date-time
+                    nullable: true
+              link:
+                type: object
+                nullable: true
+                properties:
+                  online:
+                    type: boolean
+                  engine_id:
+                    type: string
+                    nullable: true
+                  session:
+                    type: string
+                    nullable: true
+                    description: First 8 characters of the session id.
+                  seconds_since_seen:
+                    type: number
+                    nullable: true
+                  exchanges_in_flight:
+                    type: integer
+                  outbox:
+                    type: object
+                    properties:
+                      epoch:
+                        type: string
+                      pending:
+                        type: integer
+                      acked:
+                        type: integer
+                  inbox:
+                    type: object
+                    properties:
+                      epoch:
+                        type: string
+                        nullable: true
+                      seq:
+                        type: integer
+                  protocol_version:
+                    type: integer
+    '401':
+      $ref: '../openapi.yaml#/components/responses/Unauthorized'

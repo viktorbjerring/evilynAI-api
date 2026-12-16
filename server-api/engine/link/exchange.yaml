@@ -1,0 +1,73 @@
+servers:
+  - url: http://localhost:5000
+    description: Server root (no /api prefix)
+post:
+  summary: Exchange messages with the server (long-poll)
+  description: |
+    The engine's only other call. It carries the engine's new messages and its
+    cumulative ack, and returns the server's unacknowledged messages, holding
+    for up to `wait` seconds (capped at `max_wait`, 25) when there are none.
+    The engine keeps one held poll open and sends its own messages in
+    separate exchanges with `wait: 0`; two may be in flight at once, and
+    because acks are cumulative their order does not matter.
+
+    Delivery is at-least-once and in order. The server stores its outbound
+    messages on disk until acked, so inputs sent while the Orin is away
+    survive a server restart. A message counts as processed, and is acked,
+    only after the server's handler returns; a handler failure leaves the ack
+    behind it and the engine resends it.
+
+    Message types and bodies are listed in the protocol's `PROTOCOL.md`. While
+    an exchange is in flight or finished within the last 40 s, the server
+    counts Evilyn online (the SSE `presence` event).
+  tags: [engine]
+  security:
+    - engineKey: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [session_id, ack, wait, messages]
+          properties:
+            session_id:
+              type: string
+            ack:
+              type: integer
+              description: Highest server `seq` the engine has processed.
+            wait:
+              type: number
+              description: Seconds the server may hold when it has nothing to send.
+            messages:
+              type: array
+              items:
+                $ref: '../../openapi.yaml#/components/schemas/EngineLinkEnvelope'
+  responses:
+    '200':
+      description: The server's ack and its pending messages (at most 100).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [ack, messages]
+            properties:
+              ack:
+                type: integer
+                description: Highest engine `seq` the server has processed.
+              messages:
+                type: array
+                items:
+                  $ref: '../../openapi.yaml#/components/schemas/EngineLinkEnvelope'
+    '400':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'
+    '401':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'
+    '409':
+      description: '`stale_session`: say hello again.'
+      content:
+        application/json:
+          schema:
+            $ref: '../../openapi.yaml#/components/schemas/EngineLinkError'
+    '503':
+      $ref: '../../openapi.yaml#/components/responses/EngineLinkError'

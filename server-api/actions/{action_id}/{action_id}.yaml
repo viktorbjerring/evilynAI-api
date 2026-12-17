@@ -33,6 +33,17 @@ get:
               created_at:
                 type: string
                 format: date-time
+              expires_at:
+                type: string
+                format: date-time
+                nullable: true
+              intent_id:
+                type: string
+                nullable: true
+                description: >
+                  The engine's executor request that queued this action
+                  (remote engine only; null otherwise). Matches
+                  `intent_id` on `activity` and `tool_call` SSE frames.
     '401':
       description: Unauthorized
       content:

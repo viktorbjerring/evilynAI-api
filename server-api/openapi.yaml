@@ -224,6 +224,10 @@ components:
           format: date-time
         status:
           $ref: '#/components/schemas/ActionStatus'
+        intent_id:
+          type: string
+          nullable: true
+          description: The engine's executor request that queued it (remote engine only).
 
     ImageAttachment:
       type: object

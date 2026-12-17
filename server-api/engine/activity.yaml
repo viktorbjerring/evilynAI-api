@@ -1,0 +1,93 @@
+get:
+  summary: What Evilyn's subsystems did lately
+  description: |
+    The history behind the SSE `activity` frame (remote engine only): the
+    newest entries after `since`, oldest first. The server keeps the newest
+    500 in memory; a restart starts a new `epoch` with ids from 1, so a
+    client holding ids from another epoch starts over with `since=0`.
+    `truncated` is true when entries after `since` were already dropped (or
+    more than `limit` remain), so the client knows its timeline has a gap.
+    Entries carry no `timestamp` key (that is on the SSE frame only).
+  tags: [engine]
+  security:
+    - bearerAuth: []
+  parameters:
+    - name: since
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Return entries with an id above this one (from the same epoch).
+    - name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 200
+      description: At most this many, the newest ones.
+  responses:
+    '200':
+      description: A page of activity.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [epoch, latest, truncated, entries]
+            properties:
+              epoch:
+                type: string
+              latest:
+                type: integer
+                description: The newest id issued in this epoch (0 when none).
+              truncated:
+                type: boolean
+              entries:
+                type: array
+                description: >
+                  Activity entries, the same shape as the SSE `activity`
+                  payload (see `Activity` in the AsyncAPI spec) without
+                  `timestamp`.
+                items:
+                  type: object
+                  required: [id, epoch, kind, at_utc]
+                  additionalProperties: true
+                  properties:
+                    id:
+                      type: integer
+                    epoch:
+                      type: string
+                    kind:
+                      type: string
+                    at_utc:
+                      type: string
+                      format: date-time
+    '400':
+      description: A bad `since` or `limit`; every problem at once.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [errors]
+            properties:
+              errors:
+                type: array
+                items:
+                  type: string
+    '401':
+      description: Unauthorized
+    '503':
+      description: The server runs the local core (`AI_BACKEND=local`).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                enum: [local_backend]
+              detail:
+                type: string

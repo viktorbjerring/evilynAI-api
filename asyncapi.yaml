@@ -71,6 +71,8 @@ channels:
         $ref: "#/components/messages/game_state"
       error:
         $ref: "#/components/messages/error"
+      activity:
+        $ref: "#/components/messages/activity"
 
 operations:
   receiveEvents:
@@ -90,6 +92,7 @@ operations:
       - $ref: "#/channels/stream/messages/thinking"
       - $ref: "#/channels/stream/messages/game_state"
       - $ref: "#/channels/stream/messages/error"
+      - $ref: "#/channels/stream/messages/activity"
 
 components:
   schemas:
@@ -99,6 +102,101 @@ components:
       description: ISO 8601 UTC timestamp
       examples:
         - "2026-03-11T12:00:00+00:00"
+
+    Activity:
+      type: object
+      description: >
+        One activity entry (SSE `activity` frame, `GET /api/engine/activity`).
+        Fields not used by a `kind` keep empty defaults ("" / [] / {} / null).
+      required: [id, epoch, kind, at_utc]
+      properties:
+        id:
+          type: integer
+          description: Rises by one per entry within an epoch.
+        epoch:
+          type: string
+          description: Changes on every server boot; ids from another epoch are unrelated.
+        kind:
+          type: string
+          description: >
+            From the engine — `wake` (reasons), `thought` (outcome ok / empty /
+            preempted / error; thought_id + content when written), `router`
+            (speak, act, intent, reason, schema_valid; outcome error when the
+            call failed), `rule` (a code rule — act_budget, lookup_limit,
+            promised_result, unanswered_override — changed the verdict to
+            speak/act), `intent` (outcome dispatched / duplicate /
+            awaiting_approval_duplicate / timeout), `responder` (echo_retry /
+            empty / error), `short_memory` (done with count notes, or
+            preempted), `retrieval` (ok with count / error / timeout).
+            From the server — `said` (entry_id, content, thought_ids it
+            voiced), `status` (role monologue / router / talking /
+            short_memory, active), `executor` (outcome started / call
+            with the action name in tool / done / failed / awaiting_approval,
+            intent, digest, count tool calls, wall_s), `approval` (outcome done / failed / rejected / expired,
+            intent_id, tool), `control` (control dream / reprocess / compact,
+            outcome queued / done / skipped / error, detail).
+        at_utc:
+          type: string
+          format: date-time
+        outcome:
+          type: string
+        thought_id:
+          type: string
+        intent_id:
+          type: string
+        entry_id:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+          description: Why the monologue woke, e.g. `input:viktor`, `input:result`, `idle_tick`.
+        speak:
+          type: boolean
+          nullable: true
+        act:
+          type: boolean
+          nullable: true
+        intent:
+          type: string
+        reason:
+          type: string
+          description: The router's own one-line reason for its verdict.
+        schema_valid:
+          type: boolean
+          nullable: true
+        rule:
+          type: string
+        count:
+          type: integer
+          nullable: true
+        wall_s:
+          type: number
+          nullable: true
+        error:
+          type: string
+        content:
+          type: string
+        thought_ids:
+          type: array
+          items:
+            type: string
+        role:
+          type: string
+        active:
+          type: boolean
+          nullable: true
+        tool:
+          type: string
+        digest:
+          type: string
+        control:
+          type: string
+        detail:
+          type: object
+          additionalProperties: true
+        timestamp:
+          $ref: "#/components/schemas/Timestamp"
 
   messages:
     connected:
@@ -307,6 +405,12 @@ components:
             type: object
             additionalProperties: true
             description: Key/value parameters passed to the tool
+          intent_id:
+            type: string
+            description: >
+              The engine's executor request this call serves (remote engine);
+              empty for the local core. Groups the call under its `executor`
+              activity.
           timestamp:
             $ref: "#/components/schemas/Timestamp"
         examples:
@@ -329,6 +433,12 @@ components:
             description: Name of the tool that was invoked
           result:
             description: The value returned by the tool (type depends on the tool)
+          intent_id:
+            type: string
+            description: >
+              The engine's executor request this call serves (remote engine);
+              empty for the local core. Groups the call under its `executor`
+              activity.
           timestamp:
             $ref: "#/components/schemas/Timestamp"
         examples:
@@ -412,3 +522,48 @@ components:
             message: "LLM provider timed out."
             context: null
             timestamp: "2026-03-11T12:00:05+00:00"
+
+    activity:
+      name: activity
+      title: What one of Evilyn's subsystems did
+      summary: >
+        Remote engine only. One step in the activity view: the monologue
+        waking and thinking, the router's speak/act verdict with its reason,
+        a code rule overriding it, a lookup dispatched to the executor and how
+        it ended, what she said and which thoughts it voiced, which subsystem
+        is busy, approvals settled, and dream/reprocess/compact outcomes. The
+        payload is exactly an entry of `GET /api/engine/activity`, so a client
+        loads history there and then follows this frame, de-duplicating by
+        (`epoch`, `id`). `kind` says which fields are meaningful; the rest keep
+        their empty defaults. Unknown kinds may appear; show or skip them.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/Activity"
+        examples:
+          - id: 42
+            epoch: "3f9a1c2b7d10"
+            kind: router
+            at_utc: "2026-12-17T08:00:03.120000+00:00"
+            outcome: ok
+            thought_id: "118"
+            intent_id: ""
+            entry_id: ""
+            reasons: []
+            speak: false
+            act: true
+            intent: "check what is due today"
+            reason: "He asked what is due; I need the task list."
+            schema_valid: true
+            rule: ""
+            count: null
+            wall_s: 0.41
+            error: ""
+            content: ""
+            thought_ids: []
+            role: ""
+            active: null
+            tool: ""
+            digest: ""
+            control: ""
+            detail: {}
+            timestamp: "2026-12-17T08:00:03.200000+00:00"

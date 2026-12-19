@@ -1,0 +1,76 @@
+post:
+  summary: Drop a pending action quietly
+  description: |
+    Denies the action without telling the AI. The action's status becomes
+    `denied`, exactly as with `/deny`, but nothing prompts a reply.
+
+    With the local core nothing is posted to the AI at all. With the remote
+    engine the server sends `input.approved_result` with status `dropped`:
+    the engine stops treating the action as waiting for approval (so it no
+    longer stays in her view or blocks asking again) and neither wakes her
+    nor shows her the entry. The activity feed records it as an `approval`
+    with outcome `dropped`.
+
+    Takes no body; a reason would have nobody to reach.
+  tags: [actions]
+  security:
+    - bearerAuth: []
+  parameters:
+    - name: action_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    '200':
+      description: Action denied; the AI is not told
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status, action_id]
+            properties:
+              status:
+                type: string
+                example: "dropped"
+              action_id:
+                type: string
+                format: uuid
+    '400':
+      description: Action is not in pending state
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+                example: "Action is not pending (status: denied)"
+    '401':
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '404':
+      description: Action not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '503':
+      description: Toolset not configured
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

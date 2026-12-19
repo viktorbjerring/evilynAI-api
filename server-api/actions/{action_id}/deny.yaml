@@ -1,8 +1,15 @@
 post:
   summary: Deny a pending action
   description: |
-    Marks the action as denied and injects a system message into the AI,
-    triggering a new inference loop so the AI is aware the action was rejected.
+    Marks the action as denied and tells the AI, so it knows the action was
+    not run. With the local core this injects a system message that starts a
+    new inference loop; with the remote engine it sends
+    `input.approved_result` with status `rejected`. The route answers at
+    once; any reply arrives later as a `chat` SSE event.
+
+    An optional `reason` is what the user typed when denying. It reaches the
+    AI in the user's own words. To deny without telling the AI at all, use
+    `POST /actions/{action_id}/drop`.
   tags: [actions]
   security:
     - bearerAuth: []
@@ -13,14 +20,28 @@ post:
       schema:
         type: string
         format: uuid
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            reason:
+              type: string
+              maxLength: 2000
+              description: |
+                The user's own words to go with the denial. Trimmed; blank or
+                absent adds nothing.
+              example: "I already did it myself."
   responses:
     '200':
-      description: Action denied and AI notified
+      description: Action denied; the AI is told
       content:
         application/json:
           schema:
             type: object
-            required: [status, action_id, response]
+            required: [status, action_id]
             properties:
               status:
                 type: string
@@ -28,11 +49,11 @@ post:
               action_id:
                 type: string
                 format: uuid
-              response:
-                type: string
-                description: AI response to the denial notification
     '400':
-      description: Action is not in pending state
+      description: |
+        Action is not in pending state, or the body is invalid (`reason` not
+        a string or too long; the body not an object). An invalid body
+        leaves the action pending.
       content:
         application/json:
           schema:
@@ -51,6 +72,15 @@ post:
                 type: string
     '404':
       description: Action not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '503':
+      description: Toolset not configured
       content:
         application/json:
           schema:

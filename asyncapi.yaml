@@ -132,7 +132,7 @@ components:
             voiced), `status` (role monologue / router / talking /
             short_memory, active), `executor` (outcome started / call
             with the action name in tool / done / failed / awaiting_approval,
-            intent, digest, count tool calls, wall_s), `approval` (outcome done / failed / rejected / expired,
+            intent, digest, count tool calls, wall_s), `approval` (outcome done / failed / rejected / expired / dropped,
             intent_id, tool), `control` (control dream / reprocess / compact,
             outcome queued / done / skipped / error, detail).
         at_utc:

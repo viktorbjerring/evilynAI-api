@@ -1,11 +1,17 @@
 post:
   summary: Approve a pending action
   description: |
-    Marks the action as approved and injects a system message into the AI,
-    triggering a new inference loop. The AI is then expected to call the
-    internal `execute_approved` tool to run the action.
+    Marks the action as approved and runs it.
 
-    Returns the AI's response to the approval notification.
+    With the local core (`AI_BACKEND=local`) this injects a system message
+    into the AI that forces the internal `execute_approved` tool. With the
+    remote engine (`AI_BACKEND=engine`) the server runs the action itself on a
+    worker and sends the outcome to the engine as `input.approved_result`.
+    Either way the route answers at once; the AI's reply arrives later as a
+    `chat` SSE event.
+
+    An optional `reason` is what the user typed when approving. It reaches
+    the AI in the user's own words alongside the outcome.
   tags: [actions]
   security:
     - bearerAuth: []
@@ -16,14 +22,28 @@ post:
       schema:
         type: string
         format: uuid
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            reason:
+              type: string
+              maxLength: 2000
+              description: |
+                The user's own words to go with the approval. Trimmed; blank
+                or absent adds nothing.
+              example: "Put it on the shared list, not mine."
   responses:
     '200':
-      description: Action approved and AI notified
+      description: Action approved; the AI is told
       content:
         application/json:
           schema:
             type: object
-            required: [status, action_id, response]
+            required: [status, action_id]
             properties:
               status:
                 type: string
@@ -31,11 +51,11 @@ post:
               action_id:
                 type: string
                 format: uuid
-              response:
-                type: string
-                description: AI response to the approval notification
     '400':
-      description: Action is not in pending state
+      description: |
+        Action is not in pending state, or the body is invalid (`reason` not
+        a string or too long; the body not an object). An invalid body
+        leaves the action pending.
       content:
         application/json:
           schema:
@@ -55,6 +75,15 @@ post:
                 type: string
     '404':
       description: Action not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '503':
+      description: Toolset not configured
       content:
         application/json:
           schema:

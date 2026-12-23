@@ -94,6 +94,41 @@ get:
                                 The tool whose actions were loaded, or `null`
                                 when the assistant dropped back to the tool
                                 overview.
+                    story:
+                      type: object
+                      description: |
+                        Only on a `system` row that is a page of the
+                        interactive novel Evilyn plays (remote engine), or a
+                        note about it. The same object as the SSE `story`
+                        event: `{entry_id, kind, content, options, typed,
+                        pick, answer}`. Render this instead of `content`.
+                      properties:
+                        entry_id:
+                          type: string
+                        kind:
+                          type: string
+                          enum: [page, note]
+                        content:
+                          type: string
+                        options:
+                          type: array
+                          items:
+                            type: object
+                            required: [number, text, selectable]
+                            properties:
+                              number:
+                                type: integer
+                              text:
+                                type: string
+                              selectable:
+                                type: boolean
+                        typed:
+                          type: boolean
+                        pick:
+                          type: integer
+                          nullable: true
+                        answer:
+                          type: string
                     timestamp:
                       type: string
                       format: date-time

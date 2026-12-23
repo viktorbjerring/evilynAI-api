@@ -69,6 +69,8 @@ channels:
         $ref: "#/components/messages/thinking"
       game_state:
         $ref: "#/components/messages/game_state"
+      story:
+        $ref: "#/components/messages/story"
       error:
         $ref: "#/components/messages/error"
       activity:
@@ -91,6 +93,7 @@ operations:
       - $ref: "#/channels/stream/messages/tool_result"
       - $ref: "#/channels/stream/messages/thinking"
       - $ref: "#/channels/stream/messages/game_state"
+      - $ref: "#/channels/stream/messages/story"
       - $ref: "#/channels/stream/messages/error"
       - $ref: "#/channels/stream/messages/activity"
 
@@ -494,6 +497,65 @@ components:
           - game_name: wordle
             game_id: "8e1b2c7a"
             timestamp: "2026-03-11T12:00:04+00:00"
+
+    story:
+      name: story
+      title: A page of the story Evilyn is playing
+      summary: >
+        Remote engine only. A page of the interactive novel she plays with
+        Viktor, or a note about the session. A page is sent when it is read
+        and again, with the same `entry_id`, when her announced choice
+        changes: replace the earlier one. The same object is the `story`
+        field of its row in `GET /chat/history`. What she says about the
+        page arrives as an ordinary `chat` event.
+      contentType: application/json
+      payload:
+        type: object
+        required: [entry_id, kind, content, options, typed, pick, answer, timestamp]
+        properties:
+          entry_id:
+            type: string
+          kind:
+            type: string
+            enum: [page, note]
+          content:
+            type: string
+          options:
+            type: array
+            description: Every option shown, also those that cannot be selected.
+            items:
+              type: object
+              required: [number, text, selectable]
+              properties:
+                number:
+                  type: integer
+                text:
+                  type: string
+                selectable:
+                  type: boolean
+          typed:
+            type: boolean
+            description: The page asks for typed text instead of a choice
+          pick:
+            type: integer
+            nullable: true
+            description: The option number she has announced; null while undecided
+          answer:
+            type: string
+            description: The text she would type; empty unless `typed`
+          timestamp:
+            $ref: "#/components/schemas/Timestamp"
+        examples:
+          - entry_id: s12
+            kind: page
+            content: "The corridor forks."
+            options:
+              - {number: 1, text: "Go left", selectable: true}
+              - {number: 2, text: "Climb", selectable: false}
+            typed: false
+            pick: 1
+            answer: ""
+            timestamp: "2026-12-23T19:00:00+00:00"
 
     error:
       name: error

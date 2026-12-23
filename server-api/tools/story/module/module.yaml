@@ -1,0 +1,36 @@
+get:
+  summary: story module details
+  description: |
+    Module root for the `story` module. `available` says whether the server is
+    connected to an engine setup that can play; it does not ask the engine, so
+    it answers while the engine is offline too.
+  tags: [module-admin]
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Module details
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, details]
+            properties:
+              name:
+                type: string
+                example: story
+              details:
+                type: object
+                required: [available]
+                properties:
+                  available:
+                    type: boolean
+    '401':
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

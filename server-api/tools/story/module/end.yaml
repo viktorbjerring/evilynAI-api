@@ -1,0 +1,78 @@
+post:
+  summary: End the story session (story module)
+  description: |
+    Ends an open or paused session and returns the chat to normal. The book keeps
+    its place, so starting again goes on from there.
+  tags: [module-admin]
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Ended.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              result:
+                type: string
+                enum: [ended]
+              message:
+                type: string
+                description: One sentence for Viktor.
+              status:
+                type: string
+                enum: [none, playing, paused, ended]
+              busy:
+                type: boolean
+                description: A step is running.
+              steps:
+                type: integer
+              pick:
+                type: integer
+                nullable: true
+                description: The option number she has announced.
+              answer:
+                type: string
+                description: The text she would type, when the page asks for some.
+    '409':
+      description: There is no session.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              result:
+                type: string
+                enum: [not_playing]
+              message:
+                type: string
+                description: One sentence for Viktor.
+              status:
+                type: string
+                enum: [none, playing, paused, ended]
+              busy:
+                type: boolean
+                description: A step is running.
+              steps:
+                type: integer
+              pick:
+                type: integer
+                nullable: true
+                description: The option number she has announced.
+              answer:
+                type: string
+                description: The text she would type, when the page asks for some.
+    '401':
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '501':
+      description: The server runs without the engine (`AI_BACKEND` is not `engine`).
+    '503':
+      description: The engine is offline or did not answer in time.

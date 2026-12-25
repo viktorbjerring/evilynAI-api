@@ -1,0 +1,43 @@
+get:
+  summary: connect_four module details
+  description: |
+    Module root for the `connect_four` module. `available` says whether the server is
+    set up with an engine that can play; it does not ask the engine.
+  tags: [module-admin]
+  security:
+    - bearerAuth: []
+  responses:
+    '200':
+      description: Module details
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, details]
+            properties:
+              name:
+                type: string
+                example: connect_four
+              details:
+                type: object
+                required: [available, status, score]
+                properties:
+                  available:
+                    type: boolean
+                  status:
+                    type: string
+                    enum: [none, playing, over]
+                  score:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: Finished games won by `viktor` and `evilyn`, and each `draw`.
+    '401':
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

@@ -1,0 +1,141 @@
+post:
+  summary: Drop Viktor's disc (connect_four module)
+  description: |
+    Plays Viktor's disc and answers at once with the board. If the game goes on, `thinking`
+    is true and Evilyn's move follows on its own; a `game_state` SSE event says when to
+    fetch the game again. When a game ends she is told how it went and may react in the chat.
+  tags: [module-admin]
+  security:
+    - bearerAuth: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [column]
+          properties:
+            column:
+              type: integer
+              minimum: 1
+              maximum: 7
+              description: Column to play, 1 on the left.
+  responses:
+    '200':
+      description: The game after his move.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [game_id, status, turn, thinking, problem, winner, board, moves, winning_line, remarks, score]
+            properties:
+              game_id:
+                type: string
+                description: Empty before the first game.
+              status:
+                type: string
+                enum: [none, playing, over]
+              turn:
+                type: string
+                nullable: true
+                enum: [viktor, evilyn, null]
+                description: Whose move it is; null unless `playing`.
+              thinking:
+                type: boolean
+                description: |
+                  Evilyn is choosing her move. A `game_state` SSE event follows
+                  when she is done, whether or not she found one.
+              problem:
+                type: string
+                description: |
+                  Why it is still her turn although she is not thinking (she is
+                  offline, or gave no usable answer); empty otherwise. `nudge`
+                  asks her again.
+              winner:
+                type: string
+                nullable: true
+                enum: [viktor, evilyn, draw, null]
+                description: Null unless `over`.
+              board:
+                type: array
+                description: Six rows of seven cells, top row first.
+                items:
+                  type: array
+                  items:
+                    type: string
+                    nullable: true
+                    enum: [viktor, evilyn, null]
+              moves:
+                type: array
+                description: The columns played (1-7), oldest first.
+                items:
+                  type: integer
+              winning_line:
+                type: array
+                description: |
+                  The cells that won as `[row, column]`, counted from 0 at the
+                  top left. Empty without a winner; more than four cells when a
+                  disc completed more than one line.
+                items:
+                  type: array
+                  items:
+                    type: integer
+              remarks:
+                type: array
+                description: What Evilyn said about her moves, oldest first.
+                items:
+                  type: object
+                  required: [move, text]
+                  properties:
+                    move:
+                      type: integer
+                      description: Which disc it goes with, counted from 1.
+                    text:
+                      type: string
+              score:
+                type: object
+                description: Finished games, over all time.
+                required: [viktor, evilyn, draw]
+                properties:
+                  viktor:
+                    type: integer
+                  evilyn:
+                    type: integer
+                  draw:
+                    type: integer
+    '400':
+      description: No such column, or it is full.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '401':
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '409':
+      description: No game is in progress, or it is Evilyn's turn.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    '501':
+      description: The server runs without the engine (`AI_BACKEND` is not `engine`).
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string

@@ -128,7 +128,7 @@ components:
             call failed), `rule` (a code rule — act_budget, lookup_limit,
             promised_result, unanswered_override — changed the verdict to
             speak/act), `intent` (outcome dispatched / duplicate /
-            awaiting_approval_duplicate / timeout), `responder` (echo_retry /
+            awaiting_approval_duplicate / timeout), `responder` (talking; echo_retry /
             empty / error), `short_memory` (done with count notes, or
             preempted), `retrieval` (ok with count / error / timeout).
             From the server — `said` (entry_id, content, thought_ids it
@@ -591,7 +591,7 @@ components:
       summary: >
         Remote engine only. One step in the activity view: the monologue
         waking and thinking, the router's speak/act verdict with its reason,
-        a code rule overriding it, a lookup dispatched to the executor and how
+        a code rule overriding it, a job dispatched to the executor and how
         it ended, what she said and which thoughts it voiced, which subsystem
         is busy, approvals settled, and dream/reprocess/compact outcomes. The
         payload is exactly an entry of `GET /api/engine/activity`, so a client

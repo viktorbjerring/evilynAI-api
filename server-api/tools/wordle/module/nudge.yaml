@@ -8,6 +8,11 @@ post:
     behind any turn already in flight on the single-consumer FIFO bus. Returns
     `409` only when there is no active game at all (status `none`, `won`, or
     `lost`).
+
+    With the remote engine a nudge asks the engine for her guess again; the
+    game also goes dormant when the engine is away, when she offers no legal
+    word, or when the server restarts. While she is already working on a guess
+    the nudge asks nothing and still answers `200`.
   tags: [module-admin]
   security:
     - bearerAuth: []

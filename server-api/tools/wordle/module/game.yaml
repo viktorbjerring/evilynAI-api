@@ -17,7 +17,7 @@ get:
         application/json:
           schema:
             type: object
-            required: [game_id, status, round, max_rounds, board]
+            required: [game_id, status, round, max_rounds, board, remarks]
             properties:
               game_id:
                 type: string
@@ -46,6 +46,21 @@ get:
                       items:
                         type: string
                         enum: [green, yellow, grey]
+              remarks:
+                type: array
+                description: |
+                  What she said with her guesses, oldest first. Filled with the
+                  remote engine only; with the local core she says it in the
+                  chat and this is empty.
+                items:
+                  type: object
+                  required: [round, text]
+                  properties:
+                    round:
+                      type: integer
+                      description: The guess it belongs to, counted from 1.
+                    text:
+                      type: string
     '401':
       description: Unauthorized
       content:

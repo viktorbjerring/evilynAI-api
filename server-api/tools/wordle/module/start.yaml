@@ -9,7 +9,9 @@ post:
     The secret must be a legal five-letter dictionary word; otherwise the game
     is not started (`400`). Starting a game **replaces** any game already in
     progress. On success the module posts the first turn's trigger, restricting
-    Evilyn to the `guess` action for that turn.
+    Evilyn to the `guess` action for that turn. With the remote engine it asks
+    the engine for her first guess instead; the answer arrives as a
+    `game_state` event, and the game is `dormant` if there was none.
   tags: [module-admin]
   security:
     - bearerAuth: []
